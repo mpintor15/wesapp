@@ -597,6 +597,47 @@ const reenviarInvitacion = async (req, res) => {
   }
 };
 
+// Restablece la contraseña de cualquier usuario interno (no clientes): genera una temporal,
+// fuerza cambio en el siguiente login e invalida sus sesiones activas.
+const restablecerPassword = async (req, res) => {
+  try {
+    const id = parsePositiveInteger(req.params.id, 'El id de usuario es inválido');
+
+    const user = await usuariosRepository.findUsuarioParaReenvio(id);
+    if (!user) {
+      throw createHttpError(404, 'Usuario no encontrado');
+    }
+    if (user.tipo_usuario === 'cliente') {
+      throw createHttpError(400, 'El acceso de un cliente se administra desde Clientes');
+    }
+    if (!user.es_cuenta_compartida) {
+      assertCanManageRole(req, user.tipo_usuario);
+    }
+
+    const tempPassword = generateTempPassword();
+    const passwordHash = await bcrypt.hash(tempPassword, 10);
+    const result = await usuariosRepository.updatePasswordReenvio(id, passwordHash);
+
+    await logAudit(db, {
+      tabla: 'usuarios',
+      operacion: 'UPDATE',
+      registro_id: String(id),
+      datos_anteriores: user,
+      datos_nuevos: { ...result.rows[0], contrasena_restablecida: true },
+      ...auditFromReq(req),
+    });
+
+    clearActiveCache(id);
+    res.json({
+      success: true,
+      message: 'Contraseña restablecida exitosamente',
+      data: { ...result.rows[0], temp_password: tempPassword },
+    });
+  } catch (error) {
+    return handleControllerError(res, error, 'Error al restablecer contraseña:');
+  }
+};
+
 const deleteUsuario = async (req, res) => {
   try {
     const id = parsePositiveInteger(req.params.id, 'El id de usuario es inválido');
@@ -675,5 +716,6 @@ module.exports = {
   reenviarInvitacionCuentaModulo,
   updateUsuario,
   reenviarInvitacion,
+  restablecerPassword,
   deleteUsuario,
 };
