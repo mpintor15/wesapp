@@ -161,6 +161,19 @@ const usuariosService = {
     }
   },
 
+  restablecerPassword: async (id) => {
+    try {
+      const response = await api.post(`/usuarios/${id}/restablecer-password`);
+      return {
+        success: response.data.success,
+        message: response.data.message,
+        data: response.data.data,
+      };
+    } catch (error) {
+      return buildServiceFailure(error, 'Error al restablecer contraseña');
+    }
+  },
+
   deleteUsuario: async (id) => {
     try {
       const response = await api.delete(`/usuarios/${id}`);

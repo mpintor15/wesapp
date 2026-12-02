@@ -79,6 +79,13 @@ router.post(
   usuariosController.reenviarInvitacion
 );
 
+// Restablecer contraseña (genera una temporal y fuerza el cambio en el próximo login)
+router.post(
+  '/:id/restablecer-password',
+  requirePermission(PERMISSIONS.USUARIOS_EDITAR),
+  usuariosController.restablecerPassword
+);
+
 // Eliminar usuario
 router.delete(
   '/:id',

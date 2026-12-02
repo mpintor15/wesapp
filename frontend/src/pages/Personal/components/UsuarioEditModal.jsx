@@ -19,6 +19,7 @@ const UsuarioEditModal = ({
   isSaving,
   lockColaborador = false,
   onReenviarInvitacion,
+  onRestablecerPassword,
   ubicaciones,
   ubicacionesError,
   ubicacionesLoading,
@@ -159,6 +160,16 @@ const UsuarioEditModal = ({
             disabled={isSaving}
           >
             Reenviar invitación
+          </button>
+        ) : null}
+        {onRestablecerPassword ? (
+          <button
+            className="btn btn-neutral"
+            type="button"
+            onClick={onRestablecerPassword}
+            disabled={isSaving}
+          >
+            Restablecer contraseña
           </button>
         ) : null}
       </AppModal.Footer>

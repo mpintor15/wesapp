@@ -483,6 +483,30 @@ const Personal = () => {
     }
   };
 
+  const handleRestablecerPasswordAcceso = async () => {
+    if (!accesoUsuarioId) return;
+    if (
+      !window.confirm(
+        'Se generará una contraseña temporal y se cerrarán las sesiones activas de este usuario. ¿Continuar?'
+      )
+    ) {
+      return;
+    }
+    const result = await usuariosService.restablecerPassword(accesoUsuarioId);
+    if (result.success) {
+      setShowAccesoEditModal(false);
+      setInvitationData({
+        nombre: accesoEditData.nombre,
+        apellido: accesoEditData.apellido,
+        usuario: result.data.usuario,
+        temp_password: result.data.temp_password,
+      });
+      showToast(result.message || 'Contraseña restablecida', 'success');
+    } else {
+      showToast(result.message, 'error');
+    }
+  };
+
   const handleCopyInvitation = async () => {
     if (!invitationData) return;
     const msg = buildInvitationMessage(
@@ -714,6 +738,11 @@ const Personal = () => {
           onReenviarInvitacion={
             permissions.canEditAcceso && accesoColaborador?.acceso?.pendiente
               ? handleReenviarInvitacionAcceso
+              : undefined
+          }
+          onRestablecerPassword={
+            permissions.canEditAcceso && !accesoColaborador?.acceso?.pendiente
+              ? handleRestablecerPasswordAcceso
               : undefined
           }
           selectedUsuario={{ nombre: accesoEditData.nombre, apellido: accesoEditData.apellido }}

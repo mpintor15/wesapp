@@ -37,6 +37,7 @@ const {
   getUbicacionesAsignables,
   updateUsuario,
   reenviarInvitacion,
+  restablecerPassword,
   deleteUsuario,
 } = require('../controllers/usuariosController');
 
@@ -1030,6 +1031,59 @@ describe('usuariosController.reenviarInvitacion', () => {
 
     const body = expectStatus(res, 400);
     expect(body.message).toMatch(/primer acceso/i);
+  });
+});
+
+describe('usuariosController.restablecerPassword', () => {
+  const row = (over = {}) => ({
+    id: 2,
+    usuario: 'activo',
+    nombre: 'A',
+    apellido: 'B',
+    tipo_usuario: 'guardia',
+    primer_login: false,
+    activo: true,
+    es_cuenta_compartida: false,
+    ...over,
+  });
+
+  test('restablece aunque el usuario ya haya completado su primer acceso', async () => {
+    db.query
+      .mockResolvedValueOnce({ rows: [row()], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [row({ primer_login: true })], rowCount: 1 });
+    const res = mockRes();
+
+    await restablecerPassword(mockReq({ params: { id: '2' } }), res);
+
+    const body = res.json.mock.calls[0][0];
+    expect(body.success).toBe(true);
+    expect(body.data.temp_password).toEqual(expect.any(String));
+    expect(db.query.mock.calls[1][0]).toMatch(/primer_login = TRUE/);
+    expect(logAudit).toHaveBeenCalled();
+  });
+
+  test('rechaza usuarios cliente', async () => {
+    db.query.mockResolvedValueOnce({ rows: [row({ tipo_usuario: 'cliente' })], rowCount: 1 });
+    const res = mockRes();
+    await restablecerPassword(mockReq({ params: { id: '2' } }), res);
+    expectStatus(res, 400);
+  });
+
+  test('404 si el usuario no existe', async () => {
+    db.query.mockResolvedValueOnce({ rows: [], rowCount: 0 });
+    const res = mockRes();
+    await restablecerPassword(mockReq({ params: { id: '2' } }), res);
+    expectStatus(res, 404);
+  });
+
+  test('un secretario no puede restablecer a un gerente', async () => {
+    db.query.mockResolvedValueOnce({ rows: [row({ tipo_usuario: 'gerente' })], rowCount: 1 });
+    const res = mockRes();
+    await restablecerPassword(
+      mockReq({ params: { id: '2' }, user: { id: 9, tipo_usuario: 'secretario' } }),
+      res
+    );
+    expectStatus(res, 403);
   });
 });
 
